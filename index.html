@@ -196,6 +196,8 @@ function fetchWeather(){
 tickClock();
 setInterval(tickClock, 1000);
 setInterval(pixelShift, 60*1000);
+// 1時間ごとに再読み込みして、締切などの更新を取り込む
+setInterval(function(){ location.reload(); }, 60*60*1000);
 fetchWeather();
 setInterval(fetchWeather, 30*60*1000);
 </script>
