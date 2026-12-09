@@ -42,13 +42,13 @@
   body.dark #updated { color:#5d6f80; }
   body.light #updated { color:#93a5b5; }
   #amber {
-    position:fixed; right:0.5vw; top:0; width:19vh; height:20.9vh;
+    position:fixed; right:0; top:0; width:22.3vh; height:20.9vh;
     pointer-events:none; z-index:5;
     image-rendering:pixelated; image-rendering:-webkit-optimize-contrast;
     transition:transform 2s ease;
   }
   @media (orientation: portrait) {
-    #amber { width:24vw; height:26.4vw; right:2vw; top:auto; bottom:1vh; }
+    #amber { width:28vw; height:26.2vw; right:2vw; top:auto; bottom:1vh; }
   }
   @media (orientation: landscape) and (max-height: 540px) {
     #wrap { padding:2.5vh 4vw; justify-content:center; }
@@ -66,7 +66,7 @@
 </style>
 </head>
 <body class="dark">
-<canvas id="amber" width="320" height="352" aria-hidden="true"></canvas>
+<canvas id="amber" width="376" height="352" aria-hidden="true"></canvas>
 <div id="wrap">
   <div id="top">
     <div id="date">--</div>
@@ -205,13 +205,13 @@ function fetchWeather(){
 }
 
 // ---- ミニAmber（ドット絵スプライト）----
-// amber-sprites.png: 160x176 x 5ポーズ（待機/掃除/羽根はたき/紅茶/うたた寝）
+// amber-sprites.png: 188x176 x 10コマ
+// 0待機 1お辞儀 2掃除右 3掃除左 4羽根はたき 5羽根はたき高 6紅茶 7紅茶一歩 8うたた寝右 9うたた寝左
 var amberCanvas = document.getElementById("amber");
 var amberCtx = amberCanvas.getContext("2d");
 amberCtx.imageSmoothingEnabled = false;
 var amberImg = new Image();
-amberImg.src = "amber-sprites.png?v=2";
-var FRAME = { idle:0, sweep:1, duster:2, tea:3, doze:4 };
+amberImg.src = "amber-sprites.png?v=3";
 
 function drawZ(x,y,s,c){
   amberCtx.fillStyle=c;
@@ -227,65 +227,100 @@ function drawSparkle(x,y,s,c){
   amberCtx.fillStyle="#ffffff";
   amberCtx.fillRect(x-s,y-s,2*s,2*s);
 }
+function puff(x,y,s,alpha){
+  amberCtx.fillStyle="rgba(205,216,222,"+alpha+")";
+  amberCtx.fillRect(x,y,s,s);
+  amberCtx.fillRect(x+s*0.7,y-s*0.5,s*0.7,s*0.7);
+}
 
 function drawAmber(nowMs){
   var d=new Date(), hour=d.getHours(), night=(hour>=23||hour<6);
-  var t=nowMs/1000, action, at;
-  if(night){ var cyc=t%12; if(cyc<9){action="doze";at=cyc;}else{action="sweep";at=cyc-9;} }
-  else{
+  var t=nowMs/1000, action, at, dur;
+  if(night){
+    var cyc=t%12;
+    if(cyc<9){action="doze";at=cyc;dur=9;}else{action="sweep";at=cyc-9;dur=3;}
+  }else{
     var seq=[["sweep",7],["duster",5],["tea",5],["greet",4],["doze",5]], c=t%26, i;
-    for(i=0;i<seq.length;i++){ if(c<seq[i][1]){action=seq[i][0];at=c;break;} c-=seq[i][1]; }
+    for(i=0;i<seq.length;i++){ if(c<seq[i][1]){action=seq[i][0];at=c;dur=seq[i][1];break;} c-=seq[i][1]; }
   }
-  var frame=FRAME[action]!==undefined?FRAME[action]:FRAME.idle;
+  // コマ送りアニメーション（2コマを交互に切り替える）
+  var frame=0, phase=0;
+  if(action==="sweep"){ phase=Math.floor(at/0.45)%2; frame=phase?3:2; }
+  else if(action==="duster"){ phase=Math.floor(at/0.5)%2; frame=phase?5:4; }
+  else if(action==="tea"){ phase=Math.floor(at/0.55)%2; frame=phase?7:6; }
+  else if(action==="greet"){ frame=(at>1.4&&at<2.9)?1:0; }
+  else if(action==="doze"){
+    phase=Math.floor(at/1.1)%2; frame=phase?9:8;
+    if(at>dur-0.5) frame=0; // 最後にハッと起きる
+  }
+  // 動き（コマの切り替わりに合わせた跳ね・傾き・着地のつぶれ）
   var rot=0, bob=0, sway=0, squash=1;
-  if(action==="sweep"){ rot=Math.sin(at*3.2)*0.04; bob=Math.abs(Math.sin(at*3.2))*3; }
-  if(action==="duster"){ rot=Math.sin(at*5)*0.025; sway=Math.sin(at*5)*3; }
-  if(action==="tea"){ bob=Math.sin(at*2)*2; rot=Math.sin(at*2)*0.01; }
-  if(action==="greet"){
-    if(at<=2.2){ bob=Math.abs(Math.sin(at*4))*4; }
-    else if(at<3.4){ squash=0.93; rot=0.03; } // お辞儀
+  var stepT = action==="sweep"?0.45:action==="duster"?0.5:action==="tea"?0.55:0;
+  if(stepT){
+    var p=(at%stepT)/stepT;
+    bob=Math.sin(p*Math.PI)*6;
+    rot=(phase?1:-1)*0.02*(1-p);
+    sway=(phase?1:-1)*5;
+    if(p>0.85) squash=0.97;
   }
-  if(action==="doze"){ rot=Math.sin(at*1.6)*0.035; bob=Math.sin(at*1.6)*1.5; }
+  if(action==="greet"){
+    if(at<=1.4) bob=Math.abs(Math.sin(at*4.5))*7;
+    else if(at<2.9) bob=-Math.sin((at-1.4)/1.5*Math.PI)*3;
+    else bob=Math.abs(Math.sin((at-2.9)*5))*5;
+  }
+  if(action==="doze" && frame!==0){ rot=(phase?1:-1)*0.015; bob=Math.sin(at*1.6)*2; }
+  if(action==="doze" && frame===0){ bob=8; squash=1.03; }
+  // 動作の切り替わりで小さく跳ねる
+  if(at<0.32 && action!=="doze") bob+=Math.sin(at/0.32*Math.PI)*10;
 
-  amberCtx.clearRect(0,0,320,352);
-  // 影
+  amberCtx.clearRect(0,0,376,352);
   amberCtx.fillStyle="rgba(60,70,85,0.20)";
   amberCtx.beginPath();
-  amberCtx.ellipse(160,338,72,9,0,0,Math.PI*2);
+  amberCtx.ellipse(188,338,74,9,0,0,Math.PI*2);
   amberCtx.fill();
   if(!amberImg.complete || !amberImg.naturalWidth) return;
   amberCtx.save();
-  amberCtx.translate(160+sway,340-bob);
+  amberCtx.translate(188+sway,340-bob);
   amberCtx.rotate(rot);
   amberCtx.scale(1,squash);
-  amberCtx.drawImage(amberImg, frame*160,0,160,176, -160,-352,320,352);
+  amberCtx.drawImage(amberImg, frame*188,0,188,176, -188,-352,376,352);
   amberCtx.restore();
 
-  if(action==="doze"){
-    var zf=Math.floor(at*1.5)%3;
-    drawZ(238+zf*14, 74-zf*22, 3, "#8fb3cc");
-    drawZ(272+zf*10, 40-zf*16, 2, "#b7cddd");
-  }
-  if(action==="greet" && at<=2.2 && (at%0.8)<0.45){
-    drawSparkle(268,84,3,"#c9973f");
-    drawSparkle(292,128,2,"#c9973f");
-  }
-  if(action==="duster" && (at%1.2)<0.5){
-    drawSparkle(252,52,3,"#c9973f");
-    drawSparkle(296,110,2,"#c9973f");
-  }
-  if(action==="tea" && (at%1.6)<0.5){
-    drawSparkle(282,120,2,"#c9973f");
-  }
+  // 効果（ほこり・湯気・きらめき・Zzz）
+  var k;
   if(action==="sweep"){
-    var swing=Math.sin(at*3.2);
-    amberCtx.fillStyle="#cfd8de";
-    if(swing>0.75){ amberCtx.fillRect(292,318,7,7); amberCtx.fillRect(304,304,6,6); }
-    if(swing<-0.75){ amberCtx.fillRect(238,318,7,7); amberCtx.fillRect(226,304,6,6); }
+    var side=phase?-1:1, baseX=188+side*128;
+    for(k=0;k<3;k++){
+      var pp=((at*1.4)+k*0.33)%1;
+      puff(baseX+side*pp*26, 322-pp*30, 9-pp*4, 0.75*(1-pp));
+    }
+  }
+  if(action==="duster"){
+    for(k=0;k<4;k++){
+      var dp=((at*0.9)+k*0.27)%1;
+      puff(268+((k*37)%50), 60+dp*120, 6, 0.55*(1-dp));
+    }
+    if((at%1.0)<0.5){ drawSparkle(300,58,3,"#c9973f"); drawSparkle(332,118,2,"#c9973f"); }
+  }
+  if(action==="tea"){
+    for(k=0;k<3;k++){
+      var sp=((at*0.8)+k*0.34)%1;
+      puff(262+Math.sin((at+k)*3)*5, 196-sp*52, 8-sp*3, 0.7*(1-sp));
+    }
+    if((at%1.6)<0.5) drawSparkle(318,150,2,"#c9973f");
+  }
+  if(action==="greet" && frame===0 && (at%0.8)<0.45){
+    drawSparkle(306,84,3,"#c9973f");
+    drawSparkle(332,132,2,"#c9973f");
+  }
+  if(action==="doze" && frame!==0){
+    var zf=Math.floor(at*1.5)%3;
+    drawZ(272+zf*14, 80-zf*22, 3, "#8fb3cc");
+    drawZ(306+zf*10, 44-zf*16, 2, "#b7cddd");
   }
 }
 drawAmber(Date.now());
-setInterval(function(){ drawAmber(Date.now()); }, 100);
+setInterval(function(){ drawAmber(Date.now()); }, 80);
 
 tickClock();
 setInterval(tickClock, 1000);
