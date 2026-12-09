@@ -42,13 +42,13 @@
   body.dark #updated { color:#5d6f80; }
   body.light #updated { color:#93a5b5; }
   #amber {
-    position:fixed; right:1.5vw; top:0.5vh; width:17.5vh; height:21vh;
+    position:fixed; right:0.5vw; top:0; width:19vh; height:20.9vh;
     pointer-events:none; z-index:5;
     image-rendering:pixelated; image-rendering:-webkit-optimize-contrast;
     transition:transform 2s ease;
   }
   @media (orientation: portrait) {
-    #amber { width:22vw; height:26.4vw; right:2vw; top:auto; bottom:1vh; }
+    #amber { width:24vw; height:26.4vw; right:2vw; top:auto; bottom:1vh; }
   }
   @media (orientation: landscape) and (max-height: 540px) {
     #wrap { padding:2.5vh 4vw; justify-content:center; }
@@ -66,7 +66,7 @@
 </style>
 </head>
 <body class="dark">
-<canvas id="amber" width="240" height="288" aria-hidden="true"></canvas>
+<canvas id="amber" width="320" height="352" aria-hidden="true"></canvas>
 <div id="wrap">
   <div id="top">
     <div id="date">--</div>
@@ -204,50 +204,29 @@ function fetchWeather(){
   });
 }
 
-// ---- ミニAmber（ドット絵）----
-// 80x96のドットを3倍に拡大して描く。ミニキャラの比率・髪の流れ・丸眼鏡を再現。
-var amberCtx = document.getElementById("amber").getContext("2d");
-var HAIR="#bb875c", HAIR_D="#9a6a44", HAIR_L="#d8ab7e", HAIR_X="#8a5a38",
-    SKIN="#ffe6d2", SKIN_D="#f6cdb2", DRESS="#28282e", DRESS_D="#1b1b20",
-    WHITE="#ffffff", APRON="#f7f3ec", LACE="#e6ded2", GOLD="#bd9245",
-    EYE="#a86a1d", PINK="#f4a89b", WOOD="#8a5a33", STRAW="#e3c078",
-    DUST="#cfd8de", TEA="#7fb3c8";
-function px(x,y,w,h,c){
+// ---- ミニAmber（ドット絵スプライト）----
+// amber-sprites.png: 160x176 x 5ポーズ（待機/掃除/羽根はたき/紅茶/うたた寝）
+var amberCanvas = document.getElementById("amber");
+var amberCtx = amberCanvas.getContext("2d");
+amberCtx.imageSmoothingEnabled = false;
+var amberImg = new Image();
+amberImg.src = "amber-sprites.png";
+var FRAME = { idle:0, sweep:1, duster:2, tea:3, doze:4 };
+
+function drawZ(x,y,s,c){
   amberCtx.fillStyle=c;
-  amberCtx.fillRect(Math.round(x)*3, Math.round(y)*3, (w||1)*3, (h||1)*3);
+  amberCtx.fillRect(x,y,7*s,2*s);
+  amberCtx.fillRect(x+4*s,y+2*s,2*s,2*s);
+  amberCtx.fillRect(x+2*s,y+4*s,2*s,2*s);
+  amberCtx.fillRect(x,y+6*s,7*s,2*s);
 }
-function ell(cx,cy,rx,ry,c){
-  for(var y=Math.floor(cy-ry);y<=cy+ry;y++)for(var x=Math.floor(cx-rx);x<=cx+rx;x++){
-    var dx=(x-cx)/rx, dy=(y-cy)/ry;
-    if(dx*dx+dy*dy<=1) px(x,y,1,1,c);
-  }
+function drawSparkle(x,y,s,c){
+  amberCtx.fillStyle=c;
+  amberCtx.fillRect(x-s,y-3*s,2*s,6*s);
+  amberCtx.fillRect(x-3*s,y-s,6*s,2*s);
+  amberCtx.fillStyle="#ffffff";
+  amberCtx.fillRect(x-s,y-s,2*s,2*s);
 }
-function ring(cx,cy,r,c){
-  for(var a=0;a<360;a+=2){
-    var t=a*Math.PI/180;
-    px(cx+Math.cos(t)*r, cy+Math.sin(t)*r,1,1,c);
-  }
-}
-function poly(pts,c){
-  var minY=999,maxY=-999,i;
-  for(i=0;i<pts.length;i++){minY=Math.min(minY,pts[i][1]);maxY=Math.max(maxY,pts[i][1]);}
-  for(var y=minY;y<=maxY;y++){
-    var xs=[];
-    for(i=0;i<pts.length;i++){
-      var a=pts[i], b=pts[(i+1)%pts.length];
-      if((a[1]<=y&&b[1]>y)||(b[1]<=y&&a[1]>y))
-        xs.push(a[0]+(y-a[1])/(b[1]-a[1])*(b[0]-a[0]));
-    }
-    xs.sort(function(p,q){return p-q;});
-    for(i=0;i+1<xs.length;i+=2) px(Math.round(xs[i]),y,Math.max(1,Math.round(xs[i+1]-xs[i])),1,c);
-  }
-}
-function thick(x0,y0,x1,y1,r,c){
-  var steps=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);
-  for(var i=0;i<=steps;i++) ell(x0+(x1-x0)*i/steps, y0+(y1-y0)*i/steps, r, r, c);
-}
-function pline(x0,y0,x1,y1,c){ thick(x0,y0,x1,y1,0.6,c); }
-function sparkle(x,y,c){ px(x,y-2,1,5,c); px(x-2,y,5,1,c); px(x,y,1,1,WHITE); }
 
 function drawAmber(nowMs){
   var d=new Date(), hour=d.getHours(), night=(hour>=23||hour<6);
@@ -257,161 +236,56 @@ function drawAmber(nowMs){
     var seq=[["sweep",7],["duster",5],["tea",5],["greet",4],["doze",5]], c=t%26, i;
     for(i=0;i<seq.length;i++){ if(c<seq[i][1]){action=seq[i][0];at=c;break;} c-=seq[i][1]; }
   }
-  var bob=0, sway=0, eyesClosed=false, bow=0;
-  if(action==="sweep"){ sway=Math.round(Math.sin(at*3.2)*1.5); bob=Math.abs(Math.sin(at*3.2))>0.7?1:0; }
-  if(action==="tea"){ bob=Math.sin(at*2)>0.6?1:0; }
-  if(action==="duster"){ sway=Math.round(Math.sin(at*4)); }
-  if(action==="greet"){ bow=(at>2.2&&at<3.4)?3:0; eyesClosed=(at>2.2&&at<3.4); }
-  if(action==="doze"){ bow=Math.sin(at*1.6)>0.2?2:0; eyesClosed=true; }
-  if((t%3.4)<0.16) eyesClosed=true;
+  var frame=FRAME[action]!==undefined?FRAME[action]:FRAME.idle;
+  var rot=0, bob=0, sway=0, squash=1;
+  if(action==="sweep"){ rot=Math.sin(at*3.2)*0.04; bob=Math.abs(Math.sin(at*3.2))*3; }
+  if(action==="duster"){ rot=Math.sin(at*5)*0.025; sway=Math.sin(at*5)*3; }
+  if(action==="tea"){ bob=Math.sin(at*2)*2; rot=Math.sin(at*2)*0.01; }
+  if(action==="greet"){
+    if(at<=2.2){ bob=Math.abs(Math.sin(at*4))*4; }
+    else if(at<3.4){ squash=0.93; rot=0.03; } // お辞儀
+  }
+  if(action==="doze"){ rot=Math.sin(at*1.6)*0.035; bob=Math.sin(at*1.6)*1.5; }
 
-  amberCtx.clearRect(0,0,240,288);
-  var ox=sway, oy=bob, hy=bow; // hy=頭の下がり具合
+  amberCtx.clearRect(0,0,320,352);
+  // 影
   amberCtx.fillStyle="rgba(60,70,85,0.20)";
-  amberCtx.fillRect(18*3,93*3,44*3,3);
+  amberCtx.beginPath();
+  amberCtx.ellipse(160,338,72,9,0,0,Math.PI*2);
+  amberCtx.fill();
+  if(!amberImg.complete || !amberImg.naturalWidth) return;
+  amberCtx.save();
+  amberCtx.translate(160+sway,340-bob);
+  amberCtx.rotate(rot);
+  amberCtx.scale(1,squash);
+  amberCtx.drawImage(amberImg, frame*160,0,160,176, -160,-352,320,352);
+  amberCtx.restore();
 
-  // 後ろ髪（腰まで流れるウェーブ）
-  poly([[40+ox,10+oy+hy],[56+ox,14+oy+hy],[63+ox,26+oy],[64+ox,42+oy],[67+ox,58+oy],
-        [63+ox,70+oy],[66+ox,76+oy],[58+ox,74+oy],[56+ox,66+oy],[24+ox,66+oy],
-        [22+ox,74+oy],[14+ox,76+oy],[17+ox,70+oy],[13+ox,58+oy],[16+ox,42+oy],
-        [17+ox,26+oy],[24+ox,14+oy+hy]],HAIR);
-  // 髪の陰影と流れ
-  thick(20+ox,30+oy,17+ox,58+oy,1.6,HAIR_L);
-  thick(60+ox,30+oy,63+ox,58+oy,1.6,HAIR_D);
-  thick(24+ox,20+oy+hy,20+ox,44+oy,1.2,HAIR_L);
-  thick(56+ox,20+oy+hy,60+ox,44+oy,1.2,HAIR_D);
-
-  // 顔
-  ell(40+ox,35+oy+hy,16,15,SKIN);
-  ell(40+ox,47+oy+hy,9,4,SKIN);
-  // 前髪（センター分け）
-  poly([[24+ox,32+oy+hy],[25+ox,19+oy+hy],[33+ox,13+oy+hy],[40+ox,17+oy+hy],
-        [47+ox,13+oy+hy],[55+ox,19+oy+hy],[56+ox,32+oy+hy],[52+ox,24+oy+hy],
-        [45+ox,20+oy+hy],[40+ox,23+oy+hy],[35+ox,20+oy+hy],[28+ox,24+oy+hy]],HAIR);
-  thick(29+ox,18+oy+hy,26+ox,28+oy+hy,1.3,HAIR_L);
-  thick(51+ox,18+oy+hy,54+ox,28+oy+hy,1.3,HAIR_D);
-  // 横髪（肩の前へ流れる毛束）
-  poly([[23+ox,28+oy+hy],[28+ox,28+oy+hy],[27+ox,52+oy],[29+ox,64+oy],[25+ox,68+oy],
-        [22+ox,58+oy],[21+ox,42+oy]],HAIR);
-  poly([[52+ox,28+oy+hy],[57+ox,28+oy+hy],[59+ox,42+oy],[58+ox,58+oy],[55+ox,68+oy],
-        [51+ox,64+oy],[53+ox,52+oy]],HAIR);
-  thick(24+ox,34+oy,24+ox,56+oy,1.1,HAIR_L);
-  thick(56+ox,34+oy,56+ox,56+oy,1.1,HAIR_D);
-
-  // ヘッドドレス（フリルの弧）
-  var k;
-  for(k=0;k<=10;k++){
-    var ang=Math.PI*(0.08+0.84*k/10);
-    var hx=40+ox-Math.cos(ang)*19, hyy=24+oy+hy-Math.sin(ang)*15;
-    ell(hx,hyy,3.4,3.4,WHITE);
-    ell(hx,hyy+1.4,3.4,2.2,LACE);
+  if(action==="doze"){
+    var zf=Math.floor(at*1.5)%3;
+    drawZ(238+zf*14, 74-zf*22, 3, "#8fb3cc");
+    drawZ(272+zf*10, 40-zf*16, 2, "#b7cddd");
   }
-  for(k=0;k<=20;k++){
-    var ang2=Math.PI*(0.06+0.88*k/20);
-    px(40+ox-Math.cos(ang2)*16.5, 24+oy+hy-Math.sin(ang2)*12.5,2,2,WHITE);
+  if(action==="greet" && at<=2.2 && (at%0.8)<0.45){
+    drawSparkle(268,84,3,"#c9973f");
+    drawSparkle(292,128,2,"#c9973f");
   }
-
-  // 目（眠そうな細い目）
-  function eye(cx){
-    if(eyesClosed){
-      thick(cx-4+ox,38+oy+hy,cx+4+ox,38+oy+hy,0.8,"#5a3d24");
-    }else{
-      thick(cx-4.5+ox,36.5+oy+hy,cx+4.5+ox,36.5+oy+hy,1,"#5a3d24"); // 上まぶた
-      ell(cx+ox,38.5+oy+hy,3.4,2,EYE);
-      ell(cx+ox,38.5+oy+hy,1.4,1.8,"#3a2410");
-      px(cx+1.6+ox,37.6+oy+hy,1,1,"#f0c06a");
-      thick(cx-4+ox,40.5+oy+hy,cx+4+ox,40.5+oy+hy,0.5,SKIN_D);
-    }
+  if(action==="duster" && (at%1.2)<0.5){
+    drawSparkle(252,52,3,"#c9973f");
+    drawSparkle(296,110,2,"#c9973f");
   }
-  eye(31); eye(49);
-  // 丸眼鏡
-  ring(31+ox,38+oy+hy,8,GOLD); ring(49+ox,38+oy+hy,8,GOLD);
-  thick(39+ox,37+oy+hy,41+ox,37+oy+hy,0.7,GOLD);
-  px(22+ox,37+oy+hy,2,1,GOLD); px(56+ox,37+oy+hy,2,1,GOLD);
-  // 頬・鼻・口
-  ell(28+ox,44+oy+hy,3.6,1.6,PINK); ell(52+ox,44+oy+hy,3.6,1.6,PINK);
-  px(40+ox,42+oy+hy,1,2,SKIN_D);
-  thick(37+ox,46+oy+hy,40+ox,47.4+oy+hy,0.6,"#c47a6a");
-  thick(40+ox,47.4+oy+hy,43+ox,46+oy+hy,0.6,"#c47a6a");
-
-  // 首と襟
-  px(37+ox,49+oy+hy,6,4,SKIN);
-  poly([[33+ox,51+oy],[47+ox,51+oy],[48+ox,56+oy],[32+ox,56+oy]],DRESS);
-  px(33+ox,51+oy,14,1,WHITE);
-  // 胴とスカート
-  poly([[30+ox,55+oy],[50+ox,55+oy],[52+ox,68+oy],[58+ox,86+oy],[22+ox,86+oy],[28+ox,68+oy]],DRESS);
-  thick(28+ox,72+oy,25+ox,85+oy,0.7,DRESS_D);
-  thick(52+ox,72+oy,55+ox,85+oy,0.7,DRESS_D);
-  px(22+ox,85+oy,36,2,DRESS_D);
-  // エプロン
-  poly([[31+ox,56+oy],[34+ox,56+oy],[33+ox,66+oy],[31+ox,66+oy]],APRON); // 肩紐
-  poly([[46+ox,56+oy],[49+ox,56+oy],[49+ox,66+oy],[47+ox,66+oy]],APRON);
-  ell(30+ox,57+oy,2.6,3,WHITE); ell(50+ox,57+oy,2.6,3,WHITE); // 肩フリル
-  px(31+ox,65+oy,18,3,WHITE); // ウエスト
-  poly([[31+ox,68+oy],[49+ox,68+oy],[52+ox,82+oy],[28+ox,82+oy]],APRON);
-  for(k=0;k<=8;k++) ell(29.5+ox+k*2.6,82.5+oy,1.6,1.3,WHITE); // 裾レース
-  thick(29.5+ox,70+oy,28.5+ox,81+oy,0.6,LACE);
-  thick(50.5+ox,70+oy,51.5+ox,81+oy,0.6,LACE);
-  // 胸のレース
-  for(k=0;k<=5;k++) px(34+ox+k*2.4,60+oy,1,1,WHITE);
-
-  // 脚と靴
-  px(34,87,4,5,SKIN); px(42,87,4,5,SKIN);
-  ell(35.5,93.5,3.6,1.8,DRESS_D); ell(44.5,93.5,3.6,1.8,DRESS_D);
-  px(34,91,4,1,DRESS_D); px(42,91,4,1,DRESS_D);
-
-  // 腕と小物
-  function arm(x0,y0,x1,y1){
-    thick(x0+ox,y0+oy,x1+ox,y1+oy,3.2,DRESS);
-    ell(x1+ox,y1+oy,3,2.6,WHITE); // 袖口
+  if(action==="tea" && (at%1.6)<0.5){
+    drawSparkle(282,120,2,"#c9973f");
   }
-  function hand(x,y){ ell(x+ox,y+oy,2.6,2.4,SKIN); }
-
   if(action==="sweep"){
-    var swing=Math.sin(at*3.2), bx=66+Math.round(swing*6);
-    thick(52+ox,62+oy,bx,87,1.4,WOOD);
-    poly([[bx-3,86],[bx+3,86],[bx+7,93],[bx-7,93]],STRAW);
-    thick(bx-4,90,bx+4,90,0.7,"#cda557");
-    arm(50,58,55,68); hand(56,70);
-    arm(30,58,56,75); hand(58,76);
-    if(swing>0.75){ px(bx+7,90,2,2,DUST); px(bx+9,87,2,2,DUST); }
-    if(swing<-0.75){ px(bx-9,90,2,2,DUST); px(bx-11,87,2,2,DUST); }
-  }else if(action==="duster"){
-    var wave=Math.round(Math.sin(at*5)*3);
-    arm(50,58,62,46); hand(64,44);
-    thick(64+ox,44+oy,68+wave,34,1,WOOD);
-    var f;
-    for(f=-2;f<=2;f++) thick(68+wave+f*1.6,34,68+wave+f*2.4,21-Math.abs(f)*2,1.7,f%2?"#d7e8f0":"#bcd6e2");
-    arm(30,58,27,70); hand(27,72);
-    if((at%1.2)<0.5){ sparkle(60,26,GOLD); sparkle(74,40,GOLD); }
-  }else if(action==="tea"){
-    arm(30,58,18,62); hand(16,62);
-    px(2,58+oy,26,2,"#9aa7b1"); px(4,60+oy,22,2,"#7d8b96");
-    poly([[8,50+oy],[20,50+oy],[18,58+oy],[10,58+oy]],WHITE);
-    px(8,50+oy,12,2,TEA); ring(21,54+oy,2.6,WHITE);
-    var steam=Math.floor(at*2)%2;
-    thick(12+steam,47+oy,13-steam,42+oy,0.8,"#c8d6de");
-    thick(16-steam,47+oy,15+steam,42+oy,0.8,"#c8d6de");
-    arm(50,58,44,72); hand(43,74);
-    if((at%1.6)<0.5) sparkle(5,42,GOLD);
-  }else if(action==="greet"&&at<=2.2){
-    var wv=Math.round(Math.sin(at*7)*3);
-    arm(50,58,63,44); hand(65+wv,40);
-    arm(30,58,27,70); hand(27,72);
-    px(72,32,2,2,GOLD); px(74,28,2,2,GOLD); px(70,25,2,2,GOLD);
-  }else{
-    arm(30,58,37,72); arm(50,58,43,72);
-    hand(38.5,74); hand(41.5,74); // 前で組んだ手
-    if(action==="doze"){
-      var zf=Math.floor(at*1.5)%3, zx=62+zf*3, zy=26-zf*5;
-      px(zx,zy,7,2,"#8fb3cc"); thick(zx+5,zy+2,zx+1,zy+6,1,"#8fb3cc"); px(zx,zy+7,7,2,"#8fb3cc");
-      px(zx+8,zy-7,5,2,"#b7cddd"); thick(zx+11,zy-5,zx+9,zy-2,0.8,"#b7cddd"); px(zx+8,zy-1,5,2,"#b7cddd");
-    }
-    if(action==="greet") sparkle(66,34,GOLD);
+    var swing=Math.sin(at*3.2);
+    amberCtx.fillStyle="#cfd8de";
+    if(swing>0.75){ amberCtx.fillRect(292,318,7,7); amberCtx.fillRect(304,304,6,6); }
+    if(swing<-0.75){ amberCtx.fillRect(238,318,7,7); amberCtx.fillRect(226,304,6,6); }
   }
 }
 drawAmber(Date.now());
-setInterval(function(){ drawAmber(Date.now()); }, 120);
+setInterval(function(){ drawAmber(Date.now()); }, 100);
 
 tickClock();
 setInterval(tickClock, 1000);
