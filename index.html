@@ -17,80 +17,91 @@
   body.dark  { background:#101418; color:#f2f4f6; }
   body.light { background:#f7f8fa; color:#1c2733; }
   #wrap {
-    height:100%; display:flex; flex-direction:column; justify-content:center;
-    padding:6vmin;
+    height:100%; display:flex; gap:3vw;
+    padding:3vh 3vw;
     transition:transform 2s ease;
   }
-  #date { font-size:5vmin; letter-spacing:.1em; }
+  #left { flex:1.25; display:flex; flex-direction:column; gap:2.5vh; min-width:0; }
+  #date { font-size:4.5vh; letter-spacing:.08em; padding-left:1vw; }
   body.dark #date, body.dark .card h2, body.dark #clock .sec { color:#9fb3c8; }
   body.light #date, body.light .card h2, body.light #clock .sec { color:#5d7186; }
-  #clock { font-size:24vmin; font-weight:700; line-height:1.05; font-variant-numeric:tabular-nums; }
-  #clock .sec { font-size:9vmin; font-weight:400; }
-  .row { display:flex; gap:4vmin; margin-top:4vmin; flex-wrap:wrap; }
-  .card { border-radius:3vmin; padding:3.5vmin 4vmin; flex:1 1 40%; min-width:220px; transition:background-color 1s; }
+  .card { border-radius:2.5vh; padding:2.2vh 2.5vw; transition:background-color 1s; }
   body.dark .card { background:#1a2129; }
   body.light .card { background:#ffffff; box-shadow:0 1px 6px rgba(20,40,60,.08); }
-  .card h2 { font-size:3.6vmin; font-weight:600; margin-bottom:1.5vmin; }
-  .card .big { font-size:7vmin; font-weight:700; line-height:1.2; }
-  .card .sub { font-size:4vmin; margin-top:1vmin; line-height:1.5; }
+  #clock-card { padding:1vh 2.5vw; }
+  #clock { font-size:17vh; font-weight:700; line-height:1.15; font-variant-numeric:tabular-nums; }
+  #clock .sec { font-size:7vh; font-weight:400; }
+  .card h2 { font-size:3.8vh; font-weight:600; margin-bottom:.8vh; }
+  .card .big { font-size:6.2vh; font-weight:700; line-height:1.2; }
+  .card .sub { font-size:3.8vh; margin-top:.5vh; line-height:1.4; }
   body.dark .card .sub { color:#c7d3df; }
   body.light .card .sub { color:#3d4f61; }
-  body.dark #deadlines .sub b { color:#ffd479; }
-  body.light #deadlines .sub b { color:#b97a00; }
-  #deadlines .sub b { font-weight:600; }
-  #updated { margin-top:4vmin; font-size:3vmin; }
+  #weather-card { flex:1.2; }
+  #depart-card { flex:0.8; }
+  #updated { font-size:2.8vh; margin-top:.8vh; }
   body.dark #updated { color:#5d6f80; }
   body.light #updated { color:#93a5b5; }
-  #amber {
-    position:fixed; right:0; top:0; width:22.3vh; height:20.9vh;
-    pointer-events:none; z-index:5;
-    image-rendering:pixelated; image-rendering:-webkit-optimize-contrast;
-    transition:transform 2s ease;
+  #deadlines { flex:1; min-width:0; }
+  #deadlines h2 {
+    font-size:5vh; color:inherit; padding-bottom:1.2vh; margin-bottom:2.5vh;
   }
+  body.dark #deadlines h2 { border-bottom:.5vh solid #3a4654; }
+  body.light #deadlines h2 { border-bottom:.5vh solid #d5dde5; }
+  .dl-item { display:flex; gap:1.6vw; margin-bottom:3.2vh; align-items:flex-start; }
+  .dl-check {
+    flex:none; width:4.6vh; height:4.6vh; margin-top:.4vh;
+    border:.55vh solid; border-radius:1vh;
+  }
+  body.dark .dl-check { border-color:#9fb3c8; }
+  body.light .dl-check { border-color:#5d7186; }
+  .dl-label { font-size:4.3vh; font-weight:600; line-height:1.35; }
+  .dl-when { font-size:3.8vh; margin-top:.4vh; }
+  body.dark .dl-when { color:#c7d3df; }
+  body.light .dl-when { color:#3d4f61; }
+  body.dark .dl-when b { color:#ffd479; }
+  body.light .dl-when b { color:#b97a00; }
+  .dl-when b { font-weight:600; }
   @media (orientation: portrait) {
-    #amber { width:28vw; height:26.2vw; right:2vw; top:auto; bottom:1vh; }
-  }
-  @media (orientation: landscape) and (max-height: 540px) {
-    #wrap { padding:2.5vh 4vw; justify-content:center; }
-    #top { display:flex; align-items:center; gap:4vw; }
-    #clock { order:1; font-size:20vh; line-height:1.1; }
-    #date { order:2; font-size:4.5vh; line-height:1.5; letter-spacing:.05em; }
-    #clock .sec { font-size:8vh; }
-    .row { margin-top:2.5vh; gap:2.5vw; flex-wrap:nowrap; }
-    .card { padding:2.2vh 2.5vw; min-width:0; border-radius:2.5vh; }
-    .card h2 { font-size:4vh; margin-bottom:.8vh; }
-    .card .big { font-size:6.5vh; }
-    .card .sub { font-size:4vh; margin-top:.5vh; line-height:1.35; }
-    #updated { margin-top:2vh; font-size:3.2vh; }
+    #wrap { flex-direction:column; padding:3vh 4vw; gap:2vh; }
+    #left { flex:none; gap:2vh; }
+    #date { font-size:5vw; }
+    #clock { font-size:17vw; }
+    #clock .sec { font-size:7vw; }
+    .card { border-radius:3vw; padding:2vh 4vw; }
+    .card h2 { font-size:4.2vw; }
+    .card .big { font-size:7vw; }
+    .card .sub { font-size:4.2vw; }
+    #deadlines { flex:1; }
+    #deadlines h2 { font-size:5.5vw; }
+    .dl-label { font-size:4.6vw; }
+    .dl-when { font-size:4.2vw; }
+    .dl-check { width:5vw; height:5vw; }
+    .dl-item { margin-bottom:2.2vh; }
   }
 </style>
 </head>
 <body class="dark">
-<canvas id="amber" width="376" height="352" aria-hidden="true"></canvas>
 <div id="wrap">
-  <div id="top">
+  <div id="left">
     <div id="date">--</div>
-    <div id="clock">--:--<span class="sec">--</span></div>
-  </div>
-  <div class="row">
-    <div class="card">
+    <div class="card" id="clock-card">
+      <div id="clock">--:--<span class="sec">--</span></div>
+    </div>
+    <div class="card" id="weather-card">
       <h2>いわきの天気</h2>
       <div class="big" id="weather">取得中…</div>
       <div class="sub" id="weather-sub"></div>
     </div>
-    <div class="card">
-      <h2>次の出発</h2>
+    <div class="card" id="depart-card">
+      <h2 id="depart-title">次の出発</h2>
       <div class="big" id="depart">--</div>
       <div class="sub" id="depart-sub"></div>
     </div>
   </div>
-  <div class="row">
-    <div class="card" id="deadlines">
-      <h2>締切</h2>
-      <div class="sub" id="deadline-list">--</div>
-    </div>
+  <div class="card" id="deadlines">
+    <h2>締切</h2>
+    <div id="deadline-list">--</div>
   </div>
-  <div id="updated"></div>
 </div>
 <script>
 var DAYS = ["日","月","火","水","木","金","土"];
@@ -117,16 +128,15 @@ var shiftIdx = 0;
 function pixelShift(){
   shiftIdx = (shiftIdx + 1) % SHIFTS.length;
   var s = SHIFTS[shiftIdx];
-  var t = "translate(" + s[0] + "px," + s[1] + "px)";
-  document.getElementById("wrap").style.transform = t;
-  document.getElementById("amber").style.transform = t;
+  document.getElementById("wrap").style.transform =
+    "translate(" + s[0] + "px," + s[1] + "px)";
 }
 
 function tickClock(){
   var now = new Date();
   applyTheme(now);
   document.getElementById("date").textContent =
-    now.getFullYear() + "年" + (now.getMonth()+1) + "月" + now.getDate() + "日（" + DAYS[now.getDay()] + "）";
+    (now.getMonth()+1) + "月" + now.getDate() + "日（" + DAYS[now.getDay()] + "）";
   document.getElementById("clock").innerHTML =
     pad(now.getHours()) + ":" + pad(now.getMinutes()) +
     '<span class="sec">:' + pad(now.getSeconds()) + "</span>";
@@ -137,6 +147,7 @@ function tickClock(){
 function renderDepart(now){
   var el = document.getElementById("depart");
   var sub = document.getElementById("depart-sub");
+  var title = document.getElementById("depart-title");
   for (var add = 0; add < 8; add++){
     var d = new Date(now.getFullYear(), now.getMonth(), now.getDate()+add);
     var t = DEPART[d.getDay()];
@@ -146,11 +157,13 @@ function renderDepart(now){
     if (when <= now) continue;
     var mins = Math.round((when - now)/60000);
     var whenText = add===0 ? "今日" : add===1 ? "明日" : DAYS[d.getDay()]+"曜";
-    el.textContent = whenText + " " + t;
+    title.textContent = whenText + "の出発";
+    el.textContent = t;
     sub.textContent = DEPART_LABEL[d.getDay()] + " ／ あと" +
       (mins >= 60 ? Math.floor(mins/60) + "時間" + (mins%60) + "分" : mins + "分");
     return;
   }
+  title.textContent = "次の出発";
   el.textContent = "--"; sub.textContent = "";
 }
 
@@ -163,11 +176,14 @@ function renderDeadlines(now){
     var diffH = (when - now)/3600000;
     var remain = diffH < 24 ? "あと約" + Math.ceil(diffH) + "時間"
                : "あと" + Math.ceil(diffH/24) + "日";
-    html += "<b>" + (when.getMonth()+1) + "/" + when.getDate() + " " +
-            pad(when.getHours()) + ":" + pad(when.getMinutes()) + "</b> " +
-            dl.label + "（" + remain + "）<br>";
+    html += '<div class="dl-item"><div class="dl-check"></div><div>' +
+      '<div class="dl-label">' + dl.label + '</div>' +
+      '<div class="dl-when"><b>' + (when.getMonth()+1) + "月" + when.getDate() + "日 " +
+      when.getHours() + "時" + (when.getMinutes() ? pad(when.getMinutes()) + "分" : "") +
+      "まで</b>（" + remain + "）</div></div></div>";
   }
-  document.getElementById("deadline-list").innerHTML = html || "直近の締切なし";
+  document.getElementById("deadline-list").innerHTML =
+    html || '<div class="dl-label">直近の締切なし</div>';
 }
 
 var WMO = {
@@ -196,131 +212,10 @@ function fetchWeather(){
       Math.round(daily.temperature_2m_max[1]) + "° / 最低" +
       Math.round(daily.temperature_2m_min[1]) + "° 降水確率" +
       (daily.precipitation_probability_max[1] == null ? "—" : daily.precipitation_probability_max[1] + "%");
-    var now = new Date();
-    document.getElementById("updated").textContent =
-      "天気更新 " + pad(now.getHours()) + ":" + pad(now.getMinutes());
   }).catch(function(){
     document.getElementById("weather").textContent = "取得失敗";
   });
 }
-
-// ---- ミニAmber（ドット絵スプライト）----
-// amber-sprites.png: 188x176 x 10コマ
-// 0待機 1お辞儀 2掃除右 3掃除左 4羽根はたき 5羽根はたき高 6紅茶 7紅茶一歩 8うたた寝右 9うたた寝左
-var amberCanvas = document.getElementById("amber");
-var amberCtx = amberCanvas.getContext("2d");
-amberCtx.imageSmoothingEnabled = false;
-var amberImg = new Image();
-amberImg.src = "amber-sprites.png?v=3";
-
-function drawZ(x,y,s,c){
-  amberCtx.fillStyle=c;
-  amberCtx.fillRect(x,y,7*s,2*s);
-  amberCtx.fillRect(x+4*s,y+2*s,2*s,2*s);
-  amberCtx.fillRect(x+2*s,y+4*s,2*s,2*s);
-  amberCtx.fillRect(x,y+6*s,7*s,2*s);
-}
-function drawSparkle(x,y,s,c){
-  amberCtx.fillStyle=c;
-  amberCtx.fillRect(x-s,y-3*s,2*s,6*s);
-  amberCtx.fillRect(x-3*s,y-s,6*s,2*s);
-  amberCtx.fillStyle="#ffffff";
-  amberCtx.fillRect(x-s,y-s,2*s,2*s);
-}
-function puff(x,y,s,alpha){
-  amberCtx.fillStyle="rgba(205,216,222,"+alpha+")";
-  amberCtx.fillRect(x,y,s,s);
-  amberCtx.fillRect(x+s*0.7,y-s*0.5,s*0.7,s*0.7);
-}
-
-function drawAmber(nowMs){
-  var d=new Date(), hour=d.getHours(), night=(hour>=23||hour<6);
-  var t=nowMs/1000, action, at, dur;
-  if(night){
-    var cyc=t%12;
-    if(cyc<9){action="doze";at=cyc;dur=9;}else{action="sweep";at=cyc-9;dur=3;}
-  }else{
-    var seq=[["sweep",7],["duster",5],["tea",5],["greet",4],["doze",5]], c=t%26, i;
-    for(i=0;i<seq.length;i++){ if(c<seq[i][1]){action=seq[i][0];at=c;dur=seq[i][1];break;} c-=seq[i][1]; }
-  }
-  // コマ送りアニメーション（2コマを交互に切り替える）
-  var frame=0, phase=0;
-  if(action==="sweep"){ phase=Math.floor(at/0.45)%2; frame=phase?3:2; }
-  else if(action==="duster"){ phase=Math.floor(at/0.5)%2; frame=phase?5:4; }
-  else if(action==="tea"){ phase=Math.floor(at/0.55)%2; frame=phase?7:6; }
-  else if(action==="greet"){ frame=(at>1.4&&at<2.9)?1:0; }
-  else if(action==="doze"){
-    phase=Math.floor(at/1.1)%2; frame=phase?9:8;
-    if(at>dur-0.5) frame=0; // 最後にハッと起きる
-  }
-  // 動き（コマの切り替わりに合わせた跳ね・傾き・着地のつぶれ）
-  var rot=0, bob=0, sway=0, squash=1;
-  var stepT = action==="sweep"?0.45:action==="duster"?0.5:action==="tea"?0.55:0;
-  if(stepT){
-    var p=(at%stepT)/stepT;
-    bob=Math.sin(p*Math.PI)*6;
-    rot=(phase?1:-1)*0.02*(1-p);
-    sway=(phase?1:-1)*5;
-    if(p>0.85) squash=0.97;
-  }
-  if(action==="greet"){
-    if(at<=1.4) bob=Math.abs(Math.sin(at*4.5))*7;
-    else if(at<2.9) bob=-Math.sin((at-1.4)/1.5*Math.PI)*3;
-    else bob=Math.abs(Math.sin((at-2.9)*5))*5;
-  }
-  if(action==="doze" && frame!==0){ rot=(phase?1:-1)*0.015; bob=Math.sin(at*1.6)*2; }
-  if(action==="doze" && frame===0){ bob=8; squash=1.03; }
-  // 動作の切り替わりで小さく跳ねる
-  if(at<0.32 && action!=="doze") bob+=Math.sin(at/0.32*Math.PI)*10;
-
-  amberCtx.clearRect(0,0,376,352);
-  amberCtx.fillStyle="rgba(60,70,85,0.20)";
-  amberCtx.beginPath();
-  amberCtx.ellipse(188,338,74,9,0,0,Math.PI*2);
-  amberCtx.fill();
-  if(!amberImg.complete || !amberImg.naturalWidth) return;
-  amberCtx.save();
-  amberCtx.translate(188+sway,340-bob);
-  amberCtx.rotate(rot);
-  amberCtx.scale(1,squash);
-  amberCtx.drawImage(amberImg, frame*188,0,188,176, -188,-352,376,352);
-  amberCtx.restore();
-
-  // 効果（ほこり・湯気・きらめき・Zzz）
-  var k;
-  if(action==="sweep"){
-    var side=phase?-1:1, baseX=188+side*128;
-    for(k=0;k<3;k++){
-      var pp=((at*1.4)+k*0.33)%1;
-      puff(baseX+side*pp*26, 322-pp*30, 9-pp*4, 0.75*(1-pp));
-    }
-  }
-  if(action==="duster"){
-    for(k=0;k<4;k++){
-      var dp=((at*0.9)+k*0.27)%1;
-      puff(268+((k*37)%50), 60+dp*120, 6, 0.55*(1-dp));
-    }
-    if((at%1.0)<0.5){ drawSparkle(300,58,3,"#c9973f"); drawSparkle(332,118,2,"#c9973f"); }
-  }
-  if(action==="tea"){
-    for(k=0;k<3;k++){
-      var sp=((at*0.8)+k*0.34)%1;
-      puff(262+Math.sin((at+k)*3)*5, 196-sp*52, 8-sp*3, 0.7*(1-sp));
-    }
-    if((at%1.6)<0.5) drawSparkle(318,150,2,"#c9973f");
-  }
-  if(action==="greet" && frame===0 && (at%0.8)<0.45){
-    drawSparkle(306,84,3,"#c9973f");
-    drawSparkle(332,132,2,"#c9973f");
-  }
-  if(action==="doze" && frame!==0){
-    var zf=Math.floor(at*1.5)%3;
-    drawZ(272+zf*14, 80-zf*22, 3, "#8fb3cc");
-    drawZ(306+zf*10, 44-zf*16, 2, "#b7cddd");
-  }
-}
-drawAmber(Date.now());
-setInterval(function(){ drawAmber(Date.now()); }, 80);
 
 tickClock();
 setInterval(tickClock, 1000);
