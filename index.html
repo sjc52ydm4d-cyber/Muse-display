@@ -41,6 +41,15 @@
   #updated { margin-top:4vmin; font-size:3vmin; }
   body.dark #updated { color:#5d6f80; }
   body.light #updated { color:#93a5b5; }
+  #amber {
+    position:fixed; right:1.5vw; top:0.5vh; width:21vh; height:21vh;
+    pointer-events:none; z-index:5;
+    image-rendering:pixelated; image-rendering:-webkit-optimize-contrast;
+    transition:transform 2s ease;
+  }
+  @media (orientation: portrait) {
+    #amber { width:26vw; height:26vw; right:2vw; top:auto; bottom:1vh; }
+  }
   @media (orientation: landscape) and (max-height: 540px) {
     #wrap { padding:2.5vh 4vw; justify-content:center; }
     #top { display:flex; align-items:center; gap:4vw; }
@@ -57,6 +66,7 @@
 </style>
 </head>
 <body class="dark">
+<canvas id="amber" width="144" height="144" aria-hidden="true"></canvas>
 <div id="wrap">
   <div id="top">
     <div id="date">--</div>
@@ -107,8 +117,9 @@ var shiftIdx = 0;
 function pixelShift(){
   shiftIdx = (shiftIdx + 1) % SHIFTS.length;
   var s = SHIFTS[shiftIdx];
-  document.getElementById("wrap").style.transform =
-    "translate(" + s[0] + "px," + s[1] + "px)";
+  var t = "translate(" + s[0] + "px," + s[1] + "px)";
+  document.getElementById("wrap").style.transform = t;
+  document.getElementById("amber").style.transform = t;
 }
 
 function tickClock(){
@@ -192,6 +203,150 @@ function fetchWeather(){
     document.getElementById("weather").textContent = "取得失敗";
   });
 }
+
+// ---- ミニAmber（ドット絵）----
+// 36x36のドットを4倍に拡大して描く。約8fpsで、古いiPhoneでも軽く動く。
+var amberCtx = document.getElementById("amber").getContext("2d");
+var HAIR="#b9825a", HAIR_D="#96653f", HAIR_L="#d3a276", SKIN="#ffe3cf",
+    DRESS="#2b2b31", DRESS_D="#1d1d22", WHITE="#ffffff", APRON="#f4f1ea",
+    GOLD="#c9973f", AMBER_EYE="#a86a1d", PINK="#f5a9a0", WOOD="#8a5a33",
+    STRAW="#e3c078", DUST="#cfd8de", TEA="#7fb3c8";
+function px(x,y,w,h,c){
+  amberCtx.fillStyle=c;
+  amberCtx.fillRect(Math.round(x)*4, Math.round(y)*4, (w||1)*4, (h||1)*4);
+}
+function pline(x0,y0,x1,y1,c){
+  var steps=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1), i;
+  for(i=0;i<=steps;i++) px(x0+(x1-x0)*i/steps, y0+(y1-y0)*i/steps,1,1,c);
+}
+function sparkle(x,y,c){ px(x,y-1,1,3,c); px(x-1,y,3,1,c); px(x,y,1,1,WHITE); }
+
+function drawAmber(nowMs){
+  var d=new Date(), hour=d.getHours(), night=(hour>=23||hour<6);
+  var t=nowMs/1000, action, at; // action内の経過秒
+  if(night){ var cyc=t%12; if(cyc<9){action="doze";at=cyc;}else{action="sweep";at=cyc-9;} }
+  else{
+    var seq=[["sweep",7],["duster",5],["tea",5],["greet",4],["doze",5]], total=26, c=t%total, i;
+    for(i=0;i<seq.length;i++){ if(c<seq[i][1]){action=seq[i][0];at=c;break;} c-=seq[i][1]; }
+  }
+  var bob=0, sway=0, eyesClosed=false;
+  if(action==="sweep"){ sway=Math.round(Math.sin(at*3.2)); bob=Math.abs(Math.sin(at*3.2))>0.7?1:0; }
+  if(action==="tea"){ bob=Math.sin(at*2)>0.6?1:0; }
+  if(action==="duster"){ sway=Math.round(Math.sin(at*4)*0.6); }
+  if(action==="greet"){ bob=(at>2.2&&at<3.4)?2:0; eyesClosed=(at>2.2&&at<3.4); }
+  if(action==="doze"){ bob=Math.sin(at*1.6)>0.2?1:0; eyesClosed=true; }
+  if((t%3.4)<0.16) eyesClosed=true; // まばたき
+
+  amberCtx.clearRect(0,0,144,144);
+  var ox=sway, oy=bob;
+  // 影
+  amberCtx.fillStyle="rgba(60,70,85,0.20)";
+  amberCtx.fillRect(10*4,34*4,16*4,4);
+
+  // 長い髪（後ろ）
+  px(11+ox,4+oy,13,2,HAIR); px(9+ox,6+oy,17,18,HAIR);
+  px(8+ox,9+oy,1,13,HAIR); px(26+ox,9+oy,1,13,HAIR);
+  px(9+ox,24+oy,3,3,HAIR); px(23+ox,24+oy,3,3,HAIR);
+  px(10+ox,27+oy,1,1,HAIR_D); px(24+ox,27+oy,1,1,HAIR_D);
+  px(9+ox,25+oy,1,2,HAIR_D); px(25+ox,25+oy,1,2,HAIR_D);
+  px(10+ox,7+oy,1,16,HAIR_L); px(24+ox,10+oy,1,12,HAIR_L);
+  // 顔
+  px(11+ox,7+oy,13,9,SKIN); px(12+ox,16+oy,11,1,SKIN);
+  // 前髪（センター分け）
+  px(10+ox,4+oy,15,3,HAIR); px(10+ox,7+oy,5,2,HAIR); px(20+ox,7+oy,5,2,HAIR);
+  px(16+ox,6+oy,3,2,SKIN); px(12+ox,5+oy,3,1,HAIR_L);
+  // 横髪
+  px(10+ox,8+oy,2,14,HAIR); px(23+ox,8+oy,2,14,HAIR);
+  px(10+ox,22+oy,2,2,HAIR_D); px(23+ox,22+oy,2,2,HAIR_D);
+  // ヘッドドレス
+  px(12+ox,2+oy,11,2,WHITE); px(11+ox,3+oy,1,2,WHITE); px(23+ox,3+oy,1,2,WHITE);
+  px(13+ox,1+oy,2,1,WHITE); px(16+ox,1+oy,3,1,WHITE); px(20+ox,1+oy,2,1,WHITE);
+  px(13+ox,0+oy,2,1,"#ddd6c9"); px(16+ox,0+oy,3,1,"#ddd6c9"); px(20+ox,0+oy,2,1,"#ddd6c9");
+  px(11+ox,2+oy,1,1,"#ddd6c9"); px(23+ox,2+oy,1,1,"#ddd6c9");
+  px(12+ox,4+oy,11,1,"#ddd6c9");
+  // 眠そうな目＋丸眼鏡
+  if(eyesClosed){
+    px(13+ox,11+oy,3,1,"#5a3d24"); px(20+ox,11+oy,3,1,"#5a3d24");
+  }else{
+    px(13+ox,10+oy,3,1,"#5a3d24"); px(20+ox,10+oy,3,1,"#5a3d24"); // 上まぶた
+    px(13+ox,11+oy,3,1,AMBER_EYE); px(20+ox,11+oy,3,1,AMBER_EYE);
+    px(14+ox,11+oy,1,1,"#3a2410"); px(21+ox,11+oy,1,1,"#3a2410");
+    px(15+ox,11+oy,1,1,"#e8b45a"); px(22+ox,11+oy,1,1,"#e8b45a");
+  }
+  // 眼鏡フレーム（角を落として丸く）
+  px(13+ox,9+oy,3,1,GOLD); px(20+ox,9+oy,3,1,GOLD);
+  px(13+ox,13+oy,3,1,GOLD); px(20+ox,13+oy,3,1,GOLD);
+  px(12+ox,10+oy,1,3,GOLD); px(16+ox,10+oy,1,3,GOLD);
+  px(19+ox,10+oy,1,3,GOLD); px(23+ox,10+oy,1,3,GOLD);
+  px(17+ox,10+oy,2,1,GOLD);
+  // 頬と口
+  px(12+ox,14+oy,2,1,PINK); px(21+ox,14+oy,2,1,PINK);
+  px(17+ox,15+oy,2,1,"#c47a6a");
+
+  // 体（メイド服）
+  px(13+ox,16+oy,9,2,DRESS);           // 肩
+  px(12+ox,18+oy,11,4,DRESS);
+  px(11+ox,22+oy,13,4,DRESS);
+  px(10+ox,26+oy,15,4,DRESS);          // スカート裾
+  px(10+ox,29+oy,15,1,DRESS_D);
+  px(15+ox,16+oy,5,1,WHITE);           // 襟
+  // エプロン
+  px(14+ox,18+oy,1,3,APRON); px(20+ox,18+oy,1,3,APRON); // 肩紐
+  px(13+ox,21+oy,9,7,APRON);
+  px(13+ox,27+oy,9,1,WHITE);
+  px(13+ox,21+oy,9,1,WHITE);
+  // 脚と靴
+  px(14,30,2,3,SKIN); px(19,30,2,3,SKIN);
+  px(13,33,4,1,DRESS_D); px(18,33,4,1,DRESS_D);
+  px(13,32,2,1,DRESS_D); px(20,32,2,1,DRESS_D);
+
+  // 腕と小物（動作ごと）
+  if(action==="sweep"){
+    var swing=Math.sin(at*3.2), bx=29+Math.round(swing*3);
+    pline(21+ox,20+oy,bx,31,WOOD);                       // 箒の柄
+    px(bx-2,31,5,1,STRAW); px(bx-3,32,7,1,STRAW); px(bx-3,33,7,1,"#cda557"); // 穂先
+    pline(20+ox,19+oy,23+ox,22+oy,DRESS); px(23+ox,22+oy,2,2,SKIN); // 右腕
+    pline(14+ox,19+oy,19+ox,24+oy,DRESS); px(19+ox,24+oy,2,2,SKIN); // 左腕
+    if(Math.sin(at*3.2)>0.75){ px(bx+3,31,1,1,DUST); px(bx+4,30,1,1,DUST); }
+    if(Math.sin(at*3.2)<-0.75){ px(bx-5,31,1,1,DUST); px(bx-6,30,1,1,DUST); }
+  }else if(action==="duster"){
+    var wave=Math.round(Math.sin(at*5)*2);
+    pline(21+ox,19+oy,26+ox,13+oy,DRESS); px(26+ox,12+oy,2,2,SKIN); // 右腕を上げる
+    pline(27+ox,12+oy,29+wave,9,WOOD);                              // 羽根はたきの柄
+    px(28+wave,4,1,5,"#bcd6e2"); px(29+wave,3,1,6,"#d7e8f0");
+    px(30+wave,4,1,5,"#bcd6e2"); px(31+wave,5,1,4,"#d7e8f0");
+    px(27+wave,6,1,3,"#d7e8f0"); px(32+wave,6,1,2,"#bcd6e2");
+    pline(14+ox,19+oy,13+ox,24+oy,DRESS); px(12+ox,24+oy,2,2,SKIN); // 左腕
+    if((at%1.2)<0.5){ sparkle(25,7,GOLD); sparkle(33,11,GOLD); }
+  }else if(action==="tea"){
+    pline(14+ox,19+oy,9+ox,20+oy,DRESS); px(8+ox,19+oy,2,2,SKIN);   // 左腕でトレイ
+    px(2,18+oy,9,1,"#9aa7b1"); px(3,19+oy,7,1,"#7d8b96");           // トレイ
+    px(4,15+oy,4,3,WHITE); px(8,16+oy,1,1,WHITE);                    // カップ
+    px(4,15+oy,4,1,TEA);
+    var steam=Math.floor(at*2)%2;                                     // 湯気
+    px(5+steam,13+oy,1,2,"#c8d6de"); px(6-steam,11+oy,1,2,"#c8d6de");
+    pline(21+ox,19+oy,18+ox,24+oy,DRESS); px(17+ox,24+oy,2,2,SKIN); // 右腕は前で
+    if((at%1.6)<0.5) sparkle(3,12,GOLD);
+  }else if(action==="greet"&&at<=2.2){
+    var wv=Math.round(Math.sin(at*7)*1.5);
+    pline(21+ox,19+oy,26+ox,12+oy,DRESS); px(26+wv,10+oy,2,2,SKIN); // 手を振る
+    pline(14+ox,19+oy,13+ox,24+oy,DRESS); px(12+ox,24+oy,2,2,SKIN);
+    px(30,8,1,1,GOLD); px(31,7,1,1,GOLD); px(29,6,1,1,GOLD);         // 音符っぽい点
+  }else{
+    // 手を前で組む（お辞儀・うたた寝・待機）
+    pline(14+ox,19+oy,16+ox,24+oy,DRESS); pline(21+ox,19+oy,19+ox,24+oy,DRESS);
+    px(15+ox,23+oy,2,1,WHITE); px(18+ox,23+oy,2,1,WHITE);            // 袖口
+    px(16+ox,24+oy,3,2,SKIN);                                        // 組んだ手
+    if(action==="doze"){
+      var zf=Math.floor(at*1.5)%3, zx=26+zf, zy=9-zf*2;              // Zzz
+      px(zx,zy,3,1,"#8fb3cc"); px(zx+1,zy+1,1,1,"#8fb3cc"); px(zx,zy+2,3,1,"#8fb3cc");
+      px(zx+3,zy-3,2,1,"#b7cddd"); px(zx+3,zy-2,2,1,"#b7cddd");
+    }
+    if(action==="greet") sparkle(28,10,GOLD);
+  }
+}
+drawAmber(Date.now());
+setInterval(function(){ drawAmber(Date.now()); }, 120);
 
 tickClock();
 setInterval(tickClock, 1000);
