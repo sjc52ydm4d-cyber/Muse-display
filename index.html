@@ -47,7 +47,15 @@
   }
   body.dark #deadlines h2 { border-bottom:.5vh solid #3a4654; }
   body.light #deadlines h2 { border-bottom:.5vh solid #d5dde5; }
-  .dl-item { display:flex; gap:1.6vw; margin-bottom:3.2vh; align-items:flex-start; }
+  .dl-item { display:flex; gap:1.6vw; margin-bottom:3.2vh; align-items:flex-start; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .dl-item.done .dl-label { text-decoration:line-through; opacity:.5; }
+  .dl-item.done .dl-when { opacity:.5; }
+  .dl-item.done .dl-check::after {
+    content:"\2713"; display:block; text-align:center;
+    font-size:4.2vh; line-height:4.2vh; font-weight:700;
+  }
+  body.dark .dl-item.done .dl-check::after { color:#ffd479; }
+  body.light .dl-item.done .dl-check::after { color:#b97a00; }
   .dl-check {
     flex:none; width:4.6vh; height:4.6vh; margin-top:.4vh;
     border:.55vh solid; border-radius:1vh;
@@ -167,7 +175,19 @@ function renderDepart(now){
   el.textContent = "--"; sub.textContent = "";
 }
 
-function renderDeadlines(now){
+function loadDone(){
+  try { return JSON.parse(localStorage.getItem("dl-done") || "{}"); }
+  catch(e){ return {}; }
+}
+function saveDone(done){
+  try { localStorage.setItem("dl-done", JSON.stringify(done)); } catch(e){}
+}
+var lastDeadlineMinute = -1;
+function renderDeadlines(now, force){
+  var minute = Math.floor(now.getTime()/60000);
+  if (!force && minute === lastDeadlineMinute) return;
+  lastDeadlineMinute = minute;
+  var done = loadDone();
   var html = "";
   for (var i=0;i<DEADLINES.length;i++){
     var dl = DEADLINES[i];
@@ -176,7 +196,10 @@ function renderDeadlines(now){
     var diffH = (when - now)/3600000;
     var remain = diffH < 24 ? "あと約" + Math.ceil(diffH) + "時間"
                : "あと" + Math.ceil(diffH/24) + "日";
-    html += '<div class="dl-item"><div class="dl-check"></div><div>' +
+    var key = dl.at + "|" + dl.label;
+    html += '<div class="dl-item' + (done[key] ? " done" : "") +
+      '" data-key="' + key.replace(/"/g, "&quot;") +
+      '"><div class="dl-check"></div><div>' +
       '<div class="dl-label">' + dl.label + '</div>' +
       '<div class="dl-when"><b>' + (when.getMonth()+1) + "月" + when.getDate() + "日 " +
       when.getHours() + "時" + (when.getMinutes() ? pad(when.getMinutes()) + "分" : "") +
@@ -185,6 +208,18 @@ function renderDeadlines(now){
   document.getElementById("deadline-list").innerHTML =
     html || '<div class="dl-label">直近の締切なし</div>';
 }
+document.getElementById("deadline-list").addEventListener("click", function(e){
+  var item = e.target;
+  while (item && !(item.className && (" "+item.className+" ").indexOf(" dl-item ") >= 0))
+    item = item.parentNode;
+  if (!item) return;
+  var done = loadDone();
+  var key = item.getAttribute("data-key");
+  if (done[key]) delete done[key]; else done[key] = 1;
+  saveDone(done);
+  renderDeadlines(new Date(), true);
+});
+
 
 var WMO = {
   0:"快晴",1:"晴れ",2:"晴れ時々曇り",3:"曇り",45:"霧",48:"霧",
