@@ -224,6 +224,10 @@ function renderDeadlines(now, force){
   if (!force && minute === lastDeadlineMinute) return;
   lastDeadlineMinute = minute;
   var done = loadDone();
+  // 旧形式（値が1）のチェックは、今日チェックしたものとして日時へ変換する
+  var migrated = false;
+  for (var k in done) if (done[k] === 1) { done[k] = now.toISOString(); migrated = true; }
+  if (migrated) saveDone(done);
   var html = "";
   for (var i=0;i<DEADLINES.length;i++){
     var dl = DEADLINES[i];
@@ -233,6 +237,15 @@ function renderDeadlines(now, force){
     var remain = diffH < 24 ? "あと約" + Math.ceil(diffH) + "時間"
                : "あと" + Math.ceil(diffH/24) + "日";
     var key = dl.at + "|" + dl.label;
+    // チェックした日の23時59分59秒を過ぎたら、項目ごと消す
+    if (done[key]) {
+      var checkedAt = new Date(done[key]);
+      if (!isNaN(checkedAt.getTime())) {
+        var expiry = new Date(checkedAt.getFullYear(), checkedAt.getMonth(),
+                              checkedAt.getDate(), 23, 59, 59, 999);
+        if (now > expiry) continue;
+      }
+    }
     html += '<div class="dl-item' + (done[key] ? " done" : "") +
       '" data-key="' + key.replace(/"/g, "&quot;") +
       '"><div class="dl-check"></div><div>' +
@@ -251,7 +264,7 @@ document.getElementById("deadline-list").addEventListener("click", function(e){
   if (!item) return;
   var done = loadDone();
   var key = item.getAttribute("data-key");
-  if (done[key]) delete done[key]; else done[key] = 1;
+  if (done[key]) delete done[key]; else done[key] = new Date().toISOString();
   saveDone(done);
   renderDeadlines(new Date(), true);
 });
