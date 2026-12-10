@@ -116,6 +116,10 @@ var DAYS = ["日","月","火","水","木","金","土"];
 // 出発時刻: 0=日 ... 6=土 (null = なし)
 var DEPART = [null, "8:55", "10:50", "8:55", "9:05", "10:50", null];
 var DEPART_LABEL = [null, "言語学", "中国語ⅡB・論語素読B", "基礎演習Ⅱ", "コンピュータ演習ⅡAほか", "バイト", null];
+// 例外日: 曜日どおりでない出発 (振替授業日など)
+var DEPART_OVERRIDE = {
+  "2026-12-18": { time: "8:55", label: "振替授業日・言語学" }
+};
 var DEADLINES = [
   { at: "2026-12-09T23:55:00+09:00", label: "基礎演習Ⅱ 第28回課題" },
   { at: "2026-12-16T17:00:00+09:00", label: "コース選択アンケート最終締切" },
@@ -158,7 +162,10 @@ function renderDepart(now){
   var title = document.getElementById("depart-title");
   for (var add = 0; add < 8; add++){
     var d = new Date(now.getFullYear(), now.getMonth(), now.getDate()+add);
-    var t = DEPART[d.getDay()];
+    var key = d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+    var ov = DEPART_OVERRIDE[key];
+    var t = ov ? ov.time : DEPART[d.getDay()];
+    var label = ov ? ov.label : DEPART_LABEL[d.getDay()];
     if (!t) continue;
     var parts = t.split(":");
     var when = new Date(d.getFullYear(), d.getMonth(), d.getDate(), +parts[0], +parts[1]);
@@ -167,7 +174,7 @@ function renderDepart(now){
     var whenText = add===0 ? "今日" : add===1 ? "明日" : DAYS[d.getDay()]+"曜";
     title.textContent = whenText + "の出発";
     el.textContent = t;
-    sub.textContent = DEPART_LABEL[d.getDay()] + " ／ あと" +
+    sub.textContent = label + " ／ あと" +
       (mins >= 60 ? Math.floor(mins/60) + "時間" + (mins%60) + "分" : mins + "分");
     return;
   }
