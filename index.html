@@ -181,12 +181,41 @@ function renderDepart(now){
   el.textContent = "--"; sub.textContent = "";
 }
 
+var SYNC_URL = "https://mantledb.sh/v2/amber-dl-8bb36a2fd2eedc0895ada6ce5ac23253/deadlines";
 function loadDone(){
   try { return JSON.parse(localStorage.getItem("dl-done") || "{}"); }
   catch(e){ return {}; }
 }
 function saveDone(done){
-  try { localStorage.setItem("dl-done", JSON.stringify(done)); } catch(e){}
+  var at = new Date().toISOString();
+  try {
+    localStorage.setItem("dl-done", JSON.stringify(done));
+    localStorage.setItem("dl-done-at", at);
+  } catch(e){}
+  // Amberが読めるよう、チェック状態を同期先へ送る
+  try {
+    fetch(SYNC_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ done: done, updatedAt: at })
+    }).catch(function(){});
+  } catch(e){}
+}
+function syncDoneFromServer(){
+  fetch(SYNC_URL).then(function(r){ return r.json(); }).then(function(data){
+    if (!data || !data.done) return;
+    var localAt = "";
+    try { localAt = localStorage.getItem("dl-done-at") || ""; } catch(e){}
+    if (data.updatedAt && data.updatedAt > localAt) {
+      try {
+        localStorage.setItem("dl-done", JSON.stringify(data.done));
+        localStorage.setItem("dl-done-at", data.updatedAt);
+      } catch(e){}
+      renderDeadlines(new Date(), true);
+    } else if (localAt && localAt > (data.updatedAt || "")) {
+      saveDone(loadDone());
+    }
+  }).catch(function(){});
 }
 var lastDeadlineMinute = -1;
 function renderDeadlines(now, force){
@@ -264,6 +293,7 @@ setInterval(pixelShift, 60*1000);
 // 1時間ごとに再読み込みして、締切などの更新を取り込む
 setInterval(function(){ location.reload(); }, 60*60*1000);
 fetchWeather();
+syncDoneFromServer();
 setInterval(fetchWeather, 30*60*1000);
 </script>
 </body>
